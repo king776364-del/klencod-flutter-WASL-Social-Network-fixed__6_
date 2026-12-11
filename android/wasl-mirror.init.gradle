@@ -1,0 +1,34 @@
+// WASL build hardening.
+//
+// GitHub/Klencod runners regularly get "429 Too Many Requests" from
+// repo.maven.apache.org (Maven Central) because thousands of jobs share the
+// same IP range. This init script puts Google's official Maven Central mirror
+// in front of every repository list of every build in the invocation,
+// including Flutter's own included Gradle build.
+//
+// It is applied by gradlew only when the file exists, and every step is
+// guarded, so a broken mirror can never fail the build: Gradle simply falls
+// back to the repositories declared by the project.
+
+def WASL_MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+beforeSettings { settings ->
+    try {
+        settings.pluginManagement.repositories {
+            maven { url = new URI(WASL_MIRROR) }
+            gradlePluginPortal()
+            google()
+            mavenCentral()
+        }
+    } catch (Throwable ignored) {
+        // Older/newer Gradle API differences must not break the build.
+    }
+    try {
+        settings.dependencyResolutionManagement.repositories {
+            maven { url = new URI(WASL_MIRROR) }
+            google()
+            mavenCentral()
+        }
+    } catch (Throwable ignored) {
+    }
+}
